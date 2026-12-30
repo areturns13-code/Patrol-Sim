@@ -1,0 +1,326 @@
+{
+  "ranks": [
+    {
+      "xp": 0,
+      "name": "Cadet"
+    },
+    {
+      "xp": 300,
+      "name": "Officer"
+    },
+    {
+      "xp": 800,
+      "name": "Senior Officer"
+    },
+    {
+      "xp": 1500,
+      "name": "Corporal"
+    },
+    {
+      "xp": 2500,
+      "name": "Sergeant"
+    },
+    {
+      "xp": 4000,
+      "name": "Lieutenant"
+    },
+    {
+      "xp": 6500,
+      "name": "Captain"
+    },
+    {
+      "xp": 10000,
+      "name": "Chief"
+    }
+  ],
+  "lockerRooms": [
+    {
+      "id": "police-station",
+      "name": "Police Station Locker Room",
+      "location": "in the city"
+    },
+    {
+      "id": "sheriff-office",
+      "name": "Sheriff's Office Locker Room",
+      "location": "out of the city"
+    }
+  ],
+  "categories": [
+    "handgun",
+    "less-lethal",
+    "precision",
+    "rifle",
+    "shotgun",
+    "smg"
+  ],
+  "guns": [
+    {
+      "id": "duty-handgun",
+      "name": "Duty Handgun",
+      "category": "handgun",
+      "slot": "sidearm",
+      "rank": "Cadet",
+      "needXP": 0,
+      "cost": 0,
+      "free": true,
+      "damage": 18,
+      "rangeM": 50,
+      "fireRateRpm": 450,
+      "departments": [
+        "police",
+        "sheriff"
+      ],
+      "lockerRooms": [
+        "police-station",
+        "sheriff-office"
+      ],
+      "desc": "Standard sidearm issued free in both locker rooms."
+    },
+    {
+      "id": "taser",
+      "name": "Taser",
+      "category": "less-lethal",
+      "slot": "lessLethal",
+      "rank": "Cadet",
+      "needXP": 0,
+      "cost": 0,
+      "free": true,
+      "damage": 0,
+      "rangeM": 7,
+      "fireRateRpm": 30,
+      "departments": [
+        "police",
+        "sheriff"
+      ],
+      "lockerRooms": [
+        "police-station",
+        "sheriff-office"
+      ],
+      "desc": "Less-lethal conducted-energy tool, free starter."
+    },
+    {
+      "id": "pepper-spray",
+      "name": "Pepper Spray",
+      "category": "less-lethal",
+      "slot": "lessLethal",
+      "rank": "Cadet",
+      "needXP": 0,
+      "cost": 150,
+      "free": false,
+      "damage": 0,
+      "rangeM": 4,
+      "fireRateRpm": 60,
+      "departments": [
+        "police",
+        "sheriff"
+      ],
+      "lockerRooms": [
+        "police-station",
+        "sheriff-office"
+      ],
+      "desc": "Close-range less-lethal spray."
+    },
+    {
+      "id": "expandable-baton",
+      "name": "Expandable Baton",
+      "category": "less-lethal",
+      "slot": "melee",
+      "rank": "Officer",
+      "needXP": 300,
+      "cost": 250,
+      "free": false,
+      "damage": 8,
+      "rangeM": 1,
+      "fireRateRpm": 90,
+      "departments": [
+        "police",
+        "sheriff"
+      ],
+      "lockerRooms": [
+        "police-station",
+        "sheriff-office"
+      ],
+      "desc": "Melee less-lethal option."
+    },
+    {
+      "id": "pump-shotgun",
+      "name": "Pump Shotgun",
+      "category": "shotgun",
+      "slot": "primary",
+      "rank": "Officer",
+      "needXP": 300,
+      "cost": 900,
+      "free": false,
+      "damage": 55,
+      "rangeM": 35,
+      "fireRateRpm": 70,
+      "departments": [
+        "police",
+        "sheriff"
+      ],
+      "lockerRooms": [
+        "police-station",
+        "sheriff-office"
+      ],
+      "desc": "Patrol shotgun for close-range calls."
+    },
+    {
+      "id": "beanbag-shotgun",
+      "name": "Beanbag Shotgun",
+      "category": "less-lethal",
+      "slot": "primary",
+      "rank": "Senior Officer",
+      "needXP": 800,
+      "cost": 1100,
+      "free": false,
+      "damage": 2,
+      "rangeM": 30,
+      "fireRateRpm": 60,
+      "departments": [
+        "police",
+        "sheriff"
+      ],
+      "lockerRooms": [
+        "police-station",
+        "sheriff-office"
+      ],
+      "desc": "Less-lethal impact rounds."
+    },
+    {
+      "id": "patrol-rifle",
+      "name": "Patrol Rifle",
+      "category": "rifle",
+      "slot": "primary",
+      "rank": "Senior Officer",
+      "needXP": 800,
+      "cost": 1600,
+      "free": false,
+      "damage": 34,
+      "rangeM": 220,
+      "fireRateRpm": 700,
+      "departments": [
+        "police",
+        "sheriff"
+      ],
+      "lockerRooms": [
+        "police-station",
+        "sheriff-office"
+      ],
+      "desc": "Semi-auto patrol rifle."
+    },
+    {
+      "id": "pepperball-launcher",
+      "name": "PepperBall Launcher",
+      "category": "less-lethal",
+      "slot": "primary",
+      "rank": "Corporal",
+      "needXP": 1500,
+      "cost": 1400,
+      "free": false,
+      "damage": 1,
+      "rangeM": 45,
+      "fireRateRpm": 120,
+      "departments": [
+        "police",
+        "sheriff"
+      ],
+      "lockerRooms": [
+        "police-station",
+        "sheriff-office"
+      ],
+      "desc": "Less-lethal irritant launcher."
+    },
+    {
+      "id": "compact-smg",
+      "name": "Compact SMG",
+      "category": "smg",
+      "slot": "primary",
+      "rank": "Corporal",
+      "needXP": 1500,
+      "cost": 2200,
+      "free": false,
+      "damage": 22,
+      "rangeM": 90,
+      "fireRateRpm": 850,
+      "departments": [
+        "police",
+        "sheriff",
+        "swat"
+      ],
+      "lockerRooms": [
+        "police-station",
+        "sheriff-office"
+      ],
+      "desc": "Compact automatic for tactical teams."
+    },
+    {
+      "id": "marksman-rifle",
+      "name": "Marksman Rifle",
+      "category": "precision",
+      "slot": "primary",
+      "rank": "Sergeant",
+      "needXP": 2500,
+      "cost": 3200,
+      "free": false,
+      "damage": 70,
+      "rangeM": 600,
+      "fireRateRpm": 40,
+      "departments": [
+        "police",
+        "sheriff",
+        "swat"
+      ],
+      "lockerRooms": [
+        "police-station",
+        "sheriff-office"
+      ],
+      "desc": "Long-range precision rifle."
+    },
+    {
+      "id": "swat-rifle",
+      "name": "SWAT Rifle",
+      "category": "rifle",
+      "slot": "primary",
+      "rank": "Sergeant",
+      "needXP": 2500,
+      "cost": 3800,
+      "free": false,
+      "damage": 38,
+      "rangeM": 260,
+      "fireRateRpm": 750,
+      "departments": [
+        "swat"
+      ],
+      "lockerRooms": [
+        "police-station",
+        "sheriff-office"
+      ],
+      "desc": "SWAT team rifle, Sergeant unlock."
+    },
+    {
+      "id": "breaching-shotgun",
+      "name": "Breaching Shotgun",
+      "category": "shotgun",
+      "slot": "primary",
+      "rank": "Lieutenant",
+      "needXP": 4000,
+      "cost": 4200,
+      "free": false,
+      "damage": 60,
+      "rangeM": 25,
+      "fireRateRpm": 80,
+      "departments": [
+        "swat"
+      ],
+      "lockerRooms": [
+        "police-station",
+        "sheriff-office"
+      ],
+      "desc": "SWAT breaching shotgun."
+    }
+  ],
+  "starterFree": [
+    "duty-handgun",
+    "taser"
+  ]
+}
