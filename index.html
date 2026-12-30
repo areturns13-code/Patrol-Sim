@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Patrol Sim 3D — Police Patrol</title>
+<link rel="stylesheet" href="styles.css">
+<script src="vendor/babylon.js"></script></head>
+<body>
+<canvas id="renderCanvas"></canvas>
+<header id="hud" class="hidden">
+  <div class="pill brand">🚔 PATROL SIM 3D</div>
+  <div class="pill" id="hudRank">Cadet · 0 XP</div>
+  <div class="pill" id="hudMoney">$0</div>
+  <div class="pill" id="hudCalls">Calls 0</div>
+  <div class="pill" id="hudShift">Shift 5:00</div>
+  <div class="spacer"></div>
+  <button class="pill btn" id="btnCam" title="Camera (C)">🎥</button>
+  <button class="pill btn" id="btnSound" title="Sound">🔊</button>
+  <button class="pill btn" id="btnPause" title="Pause (P)">⏸</button>
+</header>
+<aside id="dispatch" class="hidden">
+  <div class="disp-head">📻 DISPATCH <span id="dispTimer"></span></div>
+  <div id="dispTitle">No active call</div>
+  <div id="dispDesc">Patrol Palm City in 3D. Dispatch will send calls.</div>
+  <div id="dispMeta"></div>
+  <div class="bar"><div id="dispBar"></div></div>
+</aside>
+<canvas id="minimap" class="hidden" width="168" height="126"></canvas>
+<div id="speedo" class="hidden"><span id="speedVal">0</span><small>MPH</small>
+  <div id="damageWrap">🚗 <div class="bar small"><div id="damageBar"></div></div></div>
+</div>
+<div id="toast" class="hidden"></div>
+<div id="prompt" class="hidden">Press <b>E</b> to handle the call</div>
+<div id="resolve" class="hidden">
+  <div id="resolveTitle">On scene</div>
+  <div class="bar"><div id="resolveBar"></div></div>
+  <div id="resolveText">Working…</div>
+</div>
+<div id="touch" class="hidden">
+  <div class="tleft"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+  <div class="tright">
+    <button data-k="lights">🚨</button><button data-k="action">E</button>
+    <button data-k="down">▼</button><button data-k="up">▲</button>
+  </div>
+</div>
+<section id="menu"><div class="card">
+  <div class="badge">🚔</div><h1>PATROL SIM 3D</h1>
+  <p class="sub">3D police patrol in Palm City. Drive to dispatch calls, handle them on scene, earn XP and rank up before your shift ends.</p>
+  <div class="keys">
+    <span><b>W A S D</b> / arrows — drive</span>
+    <span><b>L</b> lights &amp; siren · <b>H</b> horn · <b>C</b> camera</span>
+    <span><b>E</b> handle call · <b>Space</b> handbrake</span>
+    <span><b>P</b> pause · touch controls on phone</span>
+  </div>
+  <label class="shiftPick">Shift length
+    <select id="shiftLen"><option value="180">3 min</option>
+    <option value="300" selected>5 min</option><option value="600">10 min</option></select>
+  </label>
+  <div class="vehRow">🚔 Vehicle: <b id="vehName">Sheriff Caprice</b>
+    <button id="btnPool" type="button">🔧 Motor Pool</button></div>
+  <button id="btnStart">▶ Start shift</button>
+  <p class="fine">Original 3D game (Babylon.js) in the patrol-sim style. Not affiliated with Roblox.</p>
+</div></section>
+<section id="over" class="hidden"><div class="card">
+  <div class="badge">🏁</div><h1>Shift over</h1>
+  <div id="summary"></div>
+  <button id="btnAgain">▶ Next shift</button>
+</div></section>
+<section id="motorpool" class="hidden"><div class="card poolCard">
+  <div class="poolHead"><h2>🔧 MOTOR POOL</h2><button id="btnPoolClose" type="button">✕</button></div>
+  <div class="tabs" id="deptTabs">
+    <button data-dept="sheriff" class="tab active">🟢 Sheriff <small>green/white</small></button>
+    <button data-dept="police" class="tab">⚫ Police <small>black/white</small></button>
+    <button data-dept="motorpool" class="tab">🔧 Motor Pool <small>shared</small></button>
+  </div>
+  <div class="tabs cats" id="catTabs">
+    <button data-cat="all" class="tab active">All</button>
+    <button data-cat="sedan" class="tab">Sedan</button>
+    <button data-cat="suv" class="tab">SUV</button>
+    <button data-cat="truck" class="tab">Truck</button>
+    <button data-cat="van" class="tab">Van</button>
+  </div>
+  <div id="vehGrid"></div>
+  <p class="fine">Vehicle database: 12 vehicles · 3 departments · 4 categories. Pick one — it drives in 3D.</p>
+</div></section>
+<script src="logic.js"></script>
+<script src="vehicles.js"></script>
+<script src="app.js"></script>
+</body></html>
