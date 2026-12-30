@@ -1,11 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Patrol Sim 3D — Police Patrol</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Patrol Sim 3D — Ultra-Realistic Police Patrol</title>
 <link rel="stylesheet" href="styles.css">
 <script src="vendor/babylon.js"></script></head>
 <body>
 <canvas id="renderCanvas"></canvas>
+<div id="loading"><div class="loadBox"><div class="loadTitle">🚔 PATROL SIM 3D</div>
+<div class="loadSteps"><span>1. Engine</span><span>2. Textures</span><span>3. Vehicle</span><span>4. City</span></div>
+<div class="loadBar"><div></div></div><p>Starting the engine…</p></div></div>
+<div id="showcaseBadge" class="hidden">● SHOWCASE — Sheriff Explorer · tap / Enter to drive</div>
 <header id="hud" class="hidden">
   <div class="pill brand">🚔 PATROL SIM 3D</div>
   <div class="pill" id="hudRank">Cadet · 0 XP</div>
@@ -13,6 +21,7 @@
   <div class="pill" id="hudCalls">Calls 0</div>
   <div class="pill" id="hudShift">Shift 5:00</div>
   <div class="spacer"></div>
+  <button class="pill btn" id="btnPoolHud" title="Motor Pool (M)">🔧</button>
   <button class="pill btn" id="btnCam" title="Camera (C)">🎥</button>
   <button class="pill btn" id="btnSound" title="Sound">🔊</button>
   <button class="pill btn" id="btnPause" title="Pause (P)">⏸</button>
@@ -35,30 +44,48 @@
   <div class="bar"><div id="resolveBar"></div></div>
   <div id="resolveText">Working…</div>
 </div>
-<div id="touch" class="hidden">
-  <div class="tleft"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+<div id="touch" class="hidden" aria-label="Touch driving controls">
+  <div class="tleft">
+    <button data-k="left" aria-label="Steer left">◀</button>
+    <button data-k="right" aria-label="Steer right">▶</button>
+  </div>
   <div class="tright">
-    <button data-k="lights">🚨</button><button data-k="action">E</button>
-    <button data-k="down">▼</button><button data-k="up">▲</button>
+    <button data-k="lights" aria-label="Lights and siren">🚨</button>
+    <button data-k="horn" aria-label="Horn">📯</button>
+    <button data-k="action" aria-label="Handle call">E</button>
+    <button data-k="down" aria-label="Brake and reverse">▼</button>
+    <button data-k="brake" aria-label="Handbrake">🛑</button>
+    <button data-k="up" aria-label="Accelerate">▲</button>
   </div>
 </div>
 <section id="menu"><div class="card">
   <div class="badge">🚔</div><h1>PATROL SIM 3D</h1>
-  <p class="sub">3D police patrol in Palm City. Drive to dispatch calls, handle them on scene, earn XP and rank up before your shift ends.</p>
+  <p class="sub">Browser patrol at a showcase quality bar — 512px PBR textures, clearcoat paint, SSAO, soft shadows, headlight beams and a low orbit showcase (add ?showcase=1). Police station in the city, Sheriff's office out of the city. Earn XP + money to unlock vehicles; your starter Caprice is free.</p>
   <div class="keys">
     <span><b>W A S D</b> / arrows — drive</span>
     <span><b>L</b> lights &amp; siren · <b>H</b> horn · <b>C</b> camera</span>
     <span><b>E</b> handle call · <b>Space</b> handbrake</span>
-    <span><b>P</b> pause · touch controls on phone</span>
+    <span><b>P</b> pause · <b>M</b> Motor Pool</span>
+    <span>📱 Phone: touch steer / gas / brake / lights</span>
   </div>
   <label class="shiftPick">Shift length
     <select id="shiftLen"><option value="180">3 min</option>
     <option value="300" selected>5 min</option><option value="600">10 min</option></select>
   </label>
   <div class="vehRow">🚔 Vehicle: <b id="vehName">Sheriff Caprice</b>
-    <button id="btnPool" type="button">🔧 Motor Pool</button></div>
+    <button id="btnPool" type="button">🔧 Motor Pool</button>
+    <a id="btnClay" href="?clay=1">⬜ Clay Pickup</a>
+    <a id="btnClayCorvette" href="?clay=corvette">⬜ Clay Corvette</a>
+    <a id="btnSilverado" href="?clay=silverado">⬜ Silverado 2500HD</a>
+    <button id="btnServer" type="button">🖥 Servers</button>
+    <button id="btnTeams" type="button">⭐ Teams</button>
+    <a id="btnClayGun" href="?clay=gun">⬜ Clay Weapons (12)</a></div>
+  <label class="shiftPick">Graphics
+    <select id="qualitySel"><option value="ultra">Ultra (desktop)</option>
+    <option value="high">High</option><option value="balanced">Balanced (phone)</option></select>
+  </label>
   <button id="btnStart">▶ Start shift</button>
-  <p class="fine">Original 3D game (Babylon.js) in the patrol-sim style. Not affiliated with Roblox.</p>
+  <p class="fine">Original 3D game (Babylon.js WebGL) in the patrol-sim style. Procedural PBR — no copied assets. Not affiliated with Roblox.</p>
 </div></section>
 <section id="over" class="hidden"><div class="card">
   <div class="badge">🏁</div><h1>Shift over</h1>
@@ -80,8 +107,166 @@
     <button data-cat="van" class="tab">Van</button>
   </div>
   <div id="vehGrid"></div>
-  <p class="fine">Vehicle database: 12 vehicles · 3 departments · 4 categories. Pick one — it drives in 3D.</p>
+  <p class="fine" id="poolWallet">Vehicle database: 12 vehicles · 3 departments · 4 categories.</p>
 </div></section>
+
+<section id="serverDetail" class="hidden" aria-label="Server details">
+  <div class="serverWrap">
+    <div class="serverLeft">
+      <button id="btnServerBack" type="button" aria-label="Back">←</button>
+      <div class="serverHero"><span class="serverPlus">PLUS</span>
+        <div class="serverCar">🚔</div><h2 id="serverName">Palm State Patrol</h2></div>
+      <p class="serverHost" id="serverHost">Hosted by Patrol Sim · Local preview</p>
+      <div class="serverGrid">
+        <div><small>PLAYERS</small><b>— / 15</b><span>backend not connected</span></div>
+        <div><small>CAN TALK</small><b>—</b><span>voice backend needed</span></div>
+        <div><small>LIVERIES</small><b id="serverLiveries">12</b><span id="serverLiveriesSub">vehicle catalog</span></div>
+        <div><small>UNIFORMS</small><b id="serverUniforms">3</b><span id="serverUniformsSub">Police · Sheriff · SWAT</span></div>
+      </div>
+    </div>
+    <div class="serverRight">
+      <div class="serverTags"><span>◆ CUSTOM TEAMS</span><span>🎧 VOICE ONLY</span><span class="lvl">LVL 3</span></div>
+      <p class="serverMic">Make sure you have a mic</p>
+      <small class="serverToJoin">TO JOIN</small>
+      <div class="serverReq"><span>💬 Voice chat</span><em id="serverVoice">ENABLED</em></div>
+      <div class="serverReq"><span>⬆ 1,500 XP&nbsp; <small>POLICE OFFICER</small></span><em id="serverYourXP">0 / 1,500 XP</em></div>
+      <div class="serverReq"><span>⬆ MIN LEVEL 3&nbsp; <small>POLICE OFFICER</small></span><em id="serverYourLevel">1 / 3</em></div>
+      <div class="serverRow"><span>FRIENDS</span><span>—</span></div>
+      <div class="serverRow"><span>CODE</span><b class="serverCode" id="serverCode">LOCAL</b></div>
+      <p class="serverHonest">Local preview — multiplayer, voice and live player counts need a backend. JOIN starts a local shift.</p>
+
+      <nav class="pixelMenu" aria-label="Game menu">
+        <button class="pixelBtn" id="pxPlay" type="button">PLAY</button>
+        <button class="pixelBtn" id="pxContinue" type="button">CONTINUE</button>
+        <button class="pixelBtn" id="pxOptions" type="button">OPTIONS</button>
+        <button class="pixelBtn" id="pxCredits" type="button">CREDITS</button>
+        <button class="pixelBtn" id="pxExit" type="button">EXIT</button>
+        <button class="pixelBtn" id="pxExtras" type="button">EXTRAS</button>
+      </nav>
+      <p class="pixelNote" id="pixelNote">PLAY starts a local shift · EXTRAS opens clay showcases</p>
+      <div class="serverJoinRow"><button id="btnServerFav" type="button" aria-label="Favorite">★</button>
+      <button id="btnServerJoin" type="button">JOIN</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="allServers" class="hidden" aria-label="All servers">
+ <div class="asWrap">
+  <div class="asTop">
+    <h2 class="asTitle">ALL SERVERS</h2>
+    <button id="asMy" type="button">MY SERVERS</button>
+    <input id="asSearch" type="search" placeholder="SEARCH" aria-label="Search servers">
+    <div class="asCode"><input id="asCode" placeholder="CODE" aria-label="Server code"><button id="asCodeJoin" type="button">JOIN</button></div>
+    <button id="asClose" type="button" aria-label="Close">✕</button>
+  </div>
+  <div class="asFeatRow"><h3 class="asFeatured">★ FEATURED SERVERS</h3><button id="asCreate" type="button">＋ CREATE SERVER</button></div>
+  <div id="asCards" class="asCards"></div>
+  <div class="asFilters">
+    <label class="asSort">SORT <select id="asSortSel"><option value="best">BEST MATCH</option><option value="name">NAME</option><option value="liveries">LIVERIES</option></select></label>
+    <button id="asHideFull" type="button" aria-pressed="false">HIDE FULL</button>
+    <button id="asHideEmpty" type="button" aria-pressed="false">HIDE EMPTY</button>
+    <button id="asFriends" type="button" aria-pressed="false">👥 FRIENDS</button>
+    <button id="asTalk" type="button" aria-pressed="false">💬 CAN TALK</button>
+    <button id="asLiveries" type="button" aria-pressed="false">🚔 HAS LIVERIES</button>
+  </div>
+  <div class="asMeta"><span id="asCount">— SERVERS</span><button id="asRefresh" type="button">REFRESH</button><span class="asCols">PLAYERS&nbsp;&nbsp;CAN TALK&nbsp;&nbsp;LIVERIES</span></div>
+  <div id="asList"></div>
+  <p class="asHonest" id="asNote">Local preview — live servers, players, voice and friends need a multiplayer backend. Counts show — until connected. JOIN starts a local shift.</p>
+ </div>
+</section>
+
+
+<section id="createServer" class="hidden" aria-label="Create your server">
+ <div class="csWrap">
+  <div class="csTop"><h2>＋ CREATE SERVER</h2>
+  <button id="csClose" type="button" aria-label="Close">✕</button></div>
+  <p class="asHonest">Make your own server: name, code, liveries, uniforms, voice, XP level and teams.
+  Saved on <b>this device</b> and listed under MY SERVERS — going online for other players needs a multiplayer backend.</p>
+  <div class="csGrid">
+   <div class="csForm">
+    <label class="csField">SERVER NAME
+      <input id="csName" maxlength="40" placeholder="e.g. Palm County RP"></label>
+    <div class="csRow2">
+     <label class="csField">SERVER CODE
+       <span class="csCodeRow"><input id="csCode" maxlength="8" placeholder="CODE">
+       <button id="csGenCode" type="button">↻ NEW CODE</button></span></label>
+     <label class="csField">MAX PLAYERS
+       <select id="csMax"><option>8</option><option selected>15</option><option>25</option><option>40</option></select></label>
+    </div>
+    <div class="csRow2">
+     <label class="csField">VOICE CHAT
+       <select id="csVoice"><option value="voice-only">🎧 Voice only</option>
+       <option value="enabled" selected>💬 Voice enabled</option>
+       <option value="disabled">🔇 Voice disabled</option></select></label>
+     <label class="csField">VISIBILITY
+       <select id="csVis"><option value="public" selected>🌐 Public</option>
+       <option value="private">🔒 Private (code only)</option></select></label>
+    </div>
+    <div class="csRow2">
+     <label class="csField">MIN XP TO JOIN
+       <input id="csMinXP" type="number" min="0" step="100" value="1500"></label>
+     <label class="csField">MIN LEVEL
+       <input id="csMinLevel" type="number" min="1" max="100" value="3"></label>
+    </div>
+
+    <h3 class="csH">🚔 LIVERIES <small>pick the vehicle liveries your server allows</small></h3>
+    <div class="csChips" id="csLiveries"></div>
+    <div class="csRow3">
+     <label class="csField">CUSTOM LIVERY — BODY
+       <input id="csLivBody" type="color" value="#14532d"></label>
+     <label class="csField">DOORS / SECOND COLOR
+       <input id="csLivDoor" type="color" value="#ffffff"></label>
+     <label class="csField">STRIPE
+       <input id="csLivStripe" type="color" value="#f5c518"></label>
+    </div>
+    <div class="csRow2">
+     <label class="csField">STRIPE STYLE
+       <select id="csLivStyle"><option>Side stripe</option><option>Two-tone doors</option>
+       <option>Diagonal slash</option><option>Stealth (no stripe)</option></select></label>
+     <label class="csField">TEXT ON CAR
+       <input id="csLivText" maxlength="18" value="SHERIFF"></label>
+    </div>
+
+    <h3 class="csH">👮 UNIFORMS <small>pick the uniforms your server allows</small></h3>
+    <div class="csChips" id="csUniforms"></div>
+    <label class="csField">CUSTOM UNIFORM COLOR
+      <input id="csUniColor" type="color" value="#14532d"></label>
+
+    <h3 class="csH">⭐ TEAMS <small>pick the teams on your server</small></h3>
+    <div class="csChips" id="csTeams"></div>
+   </div>
+
+   <aside class="csPreview">
+    <h3 class="csH">PREVIEW</h3>
+    <div class="csCard" id="csCard">
+      <span class="csCardPlus">MY SERVER</span>
+      <div class="csCar" id="csCar">
+        <div class="csCarBody"><span id="csCarText">SHERIFF</span></div>
+        <div class="csCarStripe"></div>
+        <div class="csWheel w1"></div><div class="csWheel w2"></div>
+      </div>
+      <h4 id="csPrevName">Your Server</h4>
+      <p id="csPrevMeta">CODE · — / 15 · voice</p>
+      <p id="csPrevDetail">Liveries 0 · Uniforms 0 · Teams 0</p>
+    </div>
+    <p class="csError" id="csError" role="alert"></p>
+    <button id="csSave" type="button">＋ CREATE SERVER</button>
+    <button id="csCancel" type="button">CANCEL</button>
+    <p class="asHonest">Saved on this device only until a multiplayer backend is connected.
+    Your code joins this server locally; other players cannot join yet.</p>
+   </aside>
+  </div>
+ </div>
+</section>
+
+<section id="teamMenu" class="hidden" aria-label="Choose your team">
+ <div class="tmWrap">
+  <div class="tmTop"><h2>CHOOSE YOUR TEAM</h2><span id="tmXP"></span>
+  <button id="tmClose" type="button" aria-label="Close">✕</button></div>
+  <div id="tmGrid" class="tmGrid"></div>
+  <p class="asHonest" id="tmNote">Earn XP on calls to unlock teams. Unlocked team starts a local shift — multiplayer teams need a backend. No fake player counts.</p>
+ </div>
+</section>
 <script src="logic.js"></script>
 <script src="vehicles.js"></script>
 <script src="app.js"></script>
