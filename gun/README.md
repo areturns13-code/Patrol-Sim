@@ -28,3 +28,6 @@ with a selector bar (`?clay=gun&weapon=<id>`). Smoother: subdivided rounded
 boxes, beveled 64-tessellation cylinders, Chaikin-smoothed profiles, smooth
 normals, beveled edges. Procedural code-built models,
 not Blender-exported/scanned.
+
+## Item files
+Each gun/gear item has its own file in `items/` (12 files). `index.js` exports all items + byId. catalog.json stays the combined catalog.
