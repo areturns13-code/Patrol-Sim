@@ -1274,9 +1274,10 @@ function startShift() {
   shiftLeft = parseInt($('shiftLen').value, 10) || 300;
   nextCallIn = 1.5; resetCar(); state = 'play'; paused = false;
   $('menu').classList.add('hidden'); $('over').classList.add('hidden');
+  const _lk=document.getElementById('locker'); if(_lk) _lk.classList.add('hidden');
   ['hud', 'dispatch', 'minimap', 'speedo'].forEach(id => $(id).classList.remove('hidden'));
   if (IS_TOUCH) $('touch').classList.remove('hidden');
-  toast('🚔 Shift started — patrol Palm City!', 3); audio(); beep(880, 0.15);
+  toast('🌴 Palm Patrol shift started — patrol Palm City!', 3); audio(); beep(880, 0.15);
   updateDispatch();
 }
 function endShift() {
@@ -2918,10 +2919,14 @@ if (btnServerBack) btnServerBack.onclick = () => {
 const btnServerJoin = document.getElementById('btnServerJoin');
 if (btnServerJoin) btnServerJoin.onclick = () => {
   document.getElementById('serverDetail').classList.add('hidden');
-  startShift(); // local shift; multiplayer backend not connected yet
-  toast(currentServer && currentServer.mine
-    ? currentServer.name + ' — local shift, your server goes online when a backend is connected'
-    : 'Local shift — multiplayer server backend not connected yet', 4);
+  const sv = currentServer;
+  if (sv && sv.code && sv.code !== 'LOCAL')
+    patrolApi('/api/servers/' + sv.code + '/join', { method:'POST',
+      body: JSON.stringify({ xp: totalXP, playerId: patrolPlayerId, canTalk:false }) })
+      .then(() => toast('Joined ' + sv.name + ' on Cloudflare · local shift', 4))
+      .catch(e => toast('Join: ' + e.message + ' · local shift', 4));
+  else toast('Local shift — pick a Cloudflare server to join online', 4);
+  startShift();
 };
 
 // Ultra-realistic metal menu buttons (PLAY/CONTINUE/OPTIONS/CREDITS/EXIT/EXTRAS)
@@ -2942,6 +2947,34 @@ if (px('pxCredits')) px('pxCredits').onclick = () =>
 if (px('pxExit')) px('pxExit').onclick = () => px('btnServerBack').click();
 if (px('pxExtras')) px('pxExtras').onclick = () => { location.search = '?clay=silverado'; };
 if (new URLSearchParams(location.search).has('server')) showServerDetail();
+
+// ---------- Cloudflare backend (server + teams menus) ----------
+// Worker: cloudflare/src/index.js. Falls back to local catalog/device
+// servers when API is not deployed/down — never fake counts.
+const PATROL_API = (localStorage.getItem('patrolApiUrl') ||
+  'https://patrol-sim-api.areturns13.workers.dev').replace(/\/$/,'');
+let patrolPlayerId = localStorage.getItem('patrolPlayerId');
+if (!patrolPlayerId) { patrolPlayerId = 'player-' + Math.random().toString(36).slice(2,10);
+  localStorage.setItem('patrolPlayerId', patrolPlayerId); }
+let remoteServers = null, apiOnline = false;
+async function patrolApi(path, opts) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 3500);
+  try {
+    const r = await fetch(PATROL_API + path, { ...opts, signal: ctl.signal,
+      headers: { 'content-type':'application/json',
+        'x-owner-id': patrolPlayerId, ...(opts && opts.headers || {}) } });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    apiOnline = true; return data;
+  } finally { clearTimeout(t); }
+}
+async function loadRemoteServers() {
+  try { const d = await patrolApi('/api/servers');
+    remoteServers = d.servers || []; }
+  catch (e) { remoteServers = null; apiOnline = false; }
+  return remoteServers;
+}
 
 // ---------- All Servers menu (?servers=1) ----------
 // Original layout like Ji photo. Local catalog only: players/can-talk/
@@ -2965,7 +2998,9 @@ const asState = { hideFull:false, hideEmpty:false, friends:false,
   talk:false, liveries:false, mine:false };
 const escHtml = s => String(s).replace(/[&<>"']/g,
   c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function allServersList() { return [...loadMyServers(), ...SERVER_CATALOG]; }
+function allServersList() { const mine=loadMyServers(); const base=remoteServers||SERVER_CATALOG;
+  const codes=new Set(mine.map(s=>s.code));
+  return [...mine, ...base.filter(s=>!codes.has(s.code))]; }
 function renderAllServers() {
   const q = (document.getElementById('asSearch').value || '').toLowerCase();
   const sort = document.getElementById('asSortSel').value;
@@ -2976,16 +3011,16 @@ function renderAllServers() {
     (!asState.liveries || sv.liveries > 0) &&
     (!asState.friends || sv.friends) &&
     (!asState.mine || sv.mine));
-  // hide full/empty: player counts unknown (backend), so nothing is
-  // hidden on a guess; note explains it.
+  if (asState.hideFull) rows = rows.filter(sv => !sv.online || sv.players < (sv.maxPlayers||15));
+  if (asState.hideEmpty) rows = rows.filter(sv => !sv.online || sv.players > 0);
   if (sort === 'name') rows = [...rows].sort((a,b)=>a.name.localeCompare(b.name));
   if (sort === 'liveries') rows = [...rows].sort((a,b)=>b.liveries-a.liveries);
   document.getElementById('asCards').innerHTML =
-    SERVER_CATALOG.filter(sv=>sv.featured).map(sv =>
+    allServersList().filter(sv=>sv.featured).slice(0,3).map(sv =>
       `<button class="asCard" data-sv="${sv.name}" style="background-image:linear-gradient(180deg,rgba(5,8,14,.05),rgba(5,8,14,.72) 85%),url('${sv.art}')">
         ${sv.plus?'<span class="plus">PLUS</span>':''}
-        <h4>${sv.name}</h4><span class="asPills"><span>👥 — / 15</span>
-        <span>💬 —</span></span></button>`).join('');
+        <h4>${escHtml(sv.name)}</h4><span class="asPills"><span>👥 ${sv.online?sv.players:'—'} / ${sv.maxPlayers||15}</span>
+        <span>💬 ${sv.online?sv.canTalk:'—'}</span></span></button>`).join('');
   document.getElementById('asList').innerHTML = rows.length ? rows.map((sv,i) =>
     `<div class="asRow" data-row="${i}" role="button" tabindex="0"><span class="star">★</span>
       <span><span class="nm">${escHtml(sv.name)}</span>
@@ -2994,7 +3029,7 @@ function renderAllServers() {
       <div class="host">${escHtml(sv.host)}${sv.code?' · CODE '+escHtml(sv.code):''}</div></span>
       <span class="grow"></span>
       ${sv.voice?`<span class="asVoice">✓ VOICE + ${escHtml(sv.xp)}</span>`:''}
-      <span class="asStat">— / ${sv.maxPlayers || 15}</span><span class="asStat">💬 —</span>
+      <span class="asStat">${sv.online?sv.players:'—'} / ${sv.maxPlayers || 15}</span><span class="asStat">💬 ${sv.online?sv.canTalk:'—'}</span>
       <span class="asStat">🚔 ${sv.liveries}</span>
       ${sv.mine?`<button class="asDelete" data-del="${escHtml(sv.code)}" type="button">DELETE</button>`:''}
       </div>`).join('')
@@ -3002,7 +3037,7 @@ function renderAllServers() {
       ? 'No servers yet — tap ＋ CREATE SERVER to make one with liveries, uniforms and teams.'
       : 'No local servers match — live list needs a backend.') + '</p>';
   document.getElementById('asCount').textContent =
-    rows.length + ' LOCAL SERVERS · live count —';
+    rows.length + (apiOnline ? ' SERVERS · Cloudflare online' : ' LOCAL SERVERS · Cloudflare offline, local fallback');
   document.querySelectorAll('[data-row]').forEach(el =>
     el.onclick = e => { if (e.target.dataset.del) return;
       document.getElementById('allServers').classList.add('hidden');
@@ -3016,11 +3051,13 @@ function renderAllServers() {
       renderAllServers(); toast('Server deleted from this device', 3); });
 }
 function showAllServers() {
+  const _lo=document.getElementById('loading'); if(_lo) _lo.style.display='none';
   document.getElementById('allServers').classList.remove('hidden');
   document.getElementById('menu').classList.add('hidden');
   document.getElementById('serverDetail').classList.add('hidden');
   const cs=document.getElementById('createServer'); if(cs) cs.classList.add('hidden');
   renderAllServers();
+  loadRemoteServers().then(() => { if (!document.getElementById('allServers').classList.contains('hidden')) renderAllServers(); });
   document.title = 'Patrol Sim — All Servers';
   window.__patrolReady = true;
 }
@@ -3046,7 +3083,7 @@ if (asMy) asMy.onclick = () => { asState.mine = !asState.mine;
     renderAllServers(); }; });
 const asRefresh = document.getElementById('asRefresh');
 if (asRefresh) asRefresh.onclick = () => { renderAllServers();
-  toast('Local list refreshed — live servers need a backend', 3); };
+  loadRemoteServers().then(()=>{renderAllServers(); toast(apiOnline?'Cloudflare server list refreshed':'Cloudflare offline — local list',3);}); };
 const asCodeJoin = document.getElementById('asCodeJoin');
 if (asCodeJoin) asCodeJoin.onclick = () => {
   const code = (document.getElementById('asCode').value || '').trim().toUpperCase();
@@ -3057,7 +3094,13 @@ if (asCodeJoin) asCodeJoin.onclick = () => {
   } else if (code === 'LOCAL' || code === '') {
     document.getElementById('allServers').classList.add('hidden');
     startShift(); toast('Local shift — multiplayer server backend not connected yet', 4);
-  } else toast('Code ' + code + ': server backend not connected yet', 4); };
+  } else {
+    patrolApi('/api/servers/' + code).then(d => {
+      document.getElementById('allServers').classList.add('hidden');
+      showServerDetail(d.server);
+    }).catch(() => toast('Code ' + code + ': not found (Cloudflare ' +
+      (apiOnline ? 'online' : 'offline/local') + ')', 4));
+  } };
 if (new URLSearchParams(location.search).has('servers')) showAllServers();
 
 
@@ -3205,13 +3248,19 @@ if (csSave) csSave.onclick = () => {
     createdAt: new Date().toISOString(),
   };
   saveMyServers([server, ...loadMyServers()]);
+  patrolApi('/api/servers', { method:'POST', body: JSON.stringify({
+    ...server, liveryIds: livIds, ownerId: patrolPlayerId }) })
+    .then(() => { server.online = true; server.host = 'Your server · Cloudflare';
+      saveMyServers(loadMyServers().map(sv => sv.code===server.code?server:sv));
+      loadRemoteServers().then(renderAllServers);
+      toast(name + ' created on Cloudflare · CODE ' + code, 5); })
+    .catch(e => toast(name + ' saved on device · Cloudflare: ' + e.message, 5));
   document.getElementById('createServer').classList.add('hidden');
   asState.mine = true;
   const myBtn = document.getElementById('asMy');
   if (myBtn) myBtn.textContent = 'ALL SERVERS';
   showAllServers();
-  toast(name + ' created · CODE ' + code +
-    ' · saved on this device, backend needed to go online', 5);
+  toast(name + ' created · CODE ' + code + ' · saving to Cloudflare…', 5);
 };
 if (new URLSearchParams(location.search).has('create')) showCreateServer();
 
@@ -3269,15 +3318,23 @@ function renderTeams() {
     }
     document.getElementById('teamMenu').classList.add('hidden');
     startShift();
-    toast(t.name + ' — local shift, multiplayer team backend not connected yet', 4);
+    toast(t.name + (apiOnline ? ' — Cloudflare XP checked · local shift' : ' — local shift, Cloudflare offline'), 4);
   });
 }
 function showTeams() {
+  const _lo=document.getElementById('loading'); if(_lo) _lo.style.display='none';
   document.getElementById('teamMenu').classList.remove('hidden');
   document.getElementById('menu').classList.add('hidden');
   document.getElementById('allServers').classList.add('hidden');
   document.getElementById('serverDetail').classList.add('hidden');
   renderTeams();
+  patrolApi('/api/teams?xp=' + totalXP).then(d => {
+    (d.teams||[]).forEach(rt => { const t = TEAMS.find(x=>x.id===rt.id);
+      if (t) t.needXP = rt.needXP; });
+    patrolApi('/api/xp', { method:'POST', body: JSON.stringify(
+      { playerId: patrolPlayerId, xp: totalXP }) }).catch(()=>{});
+    if (!document.getElementById('teamMenu').classList.contains('hidden')) renderTeams();
+  }).catch(()=>{});
   document.title = 'Patrol Sim — Choose Your Team';
   window.__patrolReady = true;
 }
@@ -3288,6 +3345,76 @@ if (tmClose) tmClose.onclick = () => {
   document.getElementById('teamMenu').classList.add('hidden');
   document.getElementById('menu').classList.remove('hidden'); };
 if (new URLSearchParams(location.search).has('teams')) showTeams();
+
+
+// ---------- Palm Patrol locker room + clay menu (Wally original) ----------
+const LOCKER_GEAR = [ // mirrors gun/catalog.json (12 items)
+  {id:'duty-handgun',name:'Duty Handgun',cat:'Handgun',rank:'Cadet',needXP:0,cost:0,icon:'🔫'},
+  {id:'taser',name:'Taser',cat:'Less-lethal',rank:'Cadet',needXP:0,cost:0,icon:'⚡'},
+  {id:'pepper-spray',name:'Pepper Spray',cat:'Less-lethal',rank:'Cadet',needXP:0,cost:150,icon:'🌶️'},
+  {id:'expandable-baton',name:'Expandable Baton',cat:'Less-lethal',rank:'Officer',needXP:300,cost:250,icon:'🥢'},
+  {id:'pump-shotgun',name:'Pump Shotgun',cat:'Shotgun',rank:'Officer',needXP:300,cost:900,icon:'💥'},
+  {id:'beanbag-shotgun',name:'Beanbag Shotgun',cat:'Less-lethal',rank:'Senior Officer',needXP:800,cost:1100,icon:'🫘'},
+  {id:'patrol-rifle',name:'Patrol Rifle',cat:'Rifle',rank:'Senior Officer',needXP:800,cost:1600,icon:'🎯'},
+  {id:'pepperball-launcher',name:'PepperBall Launcher',cat:'Less-lethal',rank:'Corporal',needXP:1500,cost:1400,icon:'🟠'},
+  {id:'compact-smg',name:'Compact SMG',cat:'SMG',rank:'Corporal',needXP:1500,cost:2200,icon:'🔥'},
+  {id:'marksman-rifle',name:'Marksman Rifle',cat:'Precision',rank:'Sergeant',needXP:2500,cost:3200,icon:'🔭'},
+  {id:'swat-rifle',name:'SWAT Rifle',cat:'Rifle',rank:'Sergeant',needXP:2500,cost:3800,icon:'🛡️'},
+  {id:'breaching-shotgun',name:'Breaching Shotgun',cat:'Shotgun',rank:'Lieutenant',needXP:4000,cost:4200,icon:'🚪'}
+];
+let ownedGear = ['duty-handgun','taser'];
+try { ownedGear = [...new Set([...ownedGear, ...JSON.parse(localStorage.getItem('palmOwnedGear')||'[]')])]; } catch(e) {}
+let equippedGear = localStorage.getItem('palmEquippedGear') || 'duty-handgun';
+function saveGear(){ localStorage.setItem('palmOwnedGear',JSON.stringify(ownedGear));
+  localStorage.setItem('palmEquippedGear',equippedGear); }
+function renderLocker(){
+  const w=document.getElementById('lockerWallet');
+  if(w) w.textContent='🏅 '+L.rankFor(totalXP).name+' · '+totalXP.toLocaleString()+' XP · 💵 Bank $'+bank.toLocaleString();
+  const eq=LOCKER_GEAR.find(g=>g.id===equippedGear);
+  const en=document.getElementById('equippedName');
+  if(en) en.textContent=eq?('Equipped: '+eq.icon+' '+eq.name):'';
+  const grid=document.getElementById('gunGrid'); if(!grid) return;
+  grid.innerHTML='';
+  for(const g of LOCKER_GEAR){
+    const owned=ownedGear.includes(g.id), canBuy=!owned&&totalXP>=g.needXP&&bank>=g.cost;
+    const card=document.createElement('button');
+    card.className='gunCard'+(g.id===equippedGear?' sel':'')+(owned||canBuy?'':' locked');
+    card.innerHTML='<h3>'+g.icon+' '+g.name+'</h3><div class="gunMeta">'+g.cat+' · '+g.rank+
+      ' · '+g.needXP.toLocaleString()+' XP'+(g.cost?' · $'+g.cost.toLocaleString():' · FREE')+'</div>'+
+      '<div class="gunPick">'+(g.id===equippedGear?'✓ Equipped':owned?'Tap to equip':
+      canBuy?'🔓 Unlock for $'+g.cost.toLocaleString():'🔒 '+g.rank+' · '+g.needXP.toLocaleString()+' XP · $'+g.cost.toLocaleString())+'</div>';
+    card.onclick=()=>{
+      if(!ownedGear.includes(g.id)){
+        if(totalXP>=g.needXP&&bank>=g.cost){ bank-=g.cost; ownedGear.push(g.id); saveProgress();
+          toast('🔓 Unlocked '+g.name+'!',3); beep(1046,0.18); }
+        else { toast('🔒 '+g.name+' needs '+g.needXP.toLocaleString()+' XP + $'+g.cost.toLocaleString()+
+          ' — you have '+totalXP.toLocaleString()+' XP · $'+bank.toLocaleString(),4); beep(220,0.2); return; }
+      }
+      equippedGear=g.id; saveGear(); renderLocker();
+      toast(g.icon+' '+g.name+' equipped',2.5); beep(880,0.12);
+    };
+    grid.appendChild(card);
+  }
+}
+function showLocker(){
+  const _lo=document.getElementById('loading'); if(_lo) _lo.style.display='none';
+  renderLocker();
+  document.getElementById('locker').classList.remove('hidden');
+  document.title='Palm Patrol — Locker Room'; window.__patrolReady=true;
+}
+const btnLocker=document.getElementById('btnLocker');
+if(btnLocker) btnLocker.onclick=showLocker;
+const btnLockerClose=document.getElementById('btnLockerClose');
+if(btnLockerClose) btnLockerClose.onclick=()=>document.getElementById('locker').classList.add('hidden');
+const uniformSel=document.getElementById('uniformSel'), uniformColor=document.getElementById('uniformColor');
+if(uniformSel){ uniformSel.value=localStorage.getItem('palmUniform')||uniformSel.value;
+  uniformSel.onchange=()=>{ localStorage.setItem('palmUniform',uniformSel.value);
+    toast('👮 Uniform: '+uniformSel.value,2); }; }
+if(uniformColor){ uniformColor.value=localStorage.getItem('palmUniformColor')||uniformColor.value;
+  uniformColor.onchange=()=>localStorage.setItem('palmUniformColor',uniformColor.value); }
+const btnClayMenu=document.getElementById('btnClayMenu');
+if(btnClayMenu) btnClayMenu.onclick=()=>document.getElementById('clayMenu').classList.toggle('hidden');
+if(new URLSearchParams(location.search).has('locker')) showLocker();
 
 
 if (clayGun) clayGunShowcase();

@@ -5,17 +5,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Patrol Sim 3D — Ultra-Realistic Police Patrol</title>
+<title>Palm Patrol — Wally's Original Patrol Game</title>
 <link rel="stylesheet" href="styles.css">
-<script src="vendor/babylon.js"></script></head>
+</head>
 <body>
 <canvas id="renderCanvas"></canvas>
-<div id="loading"><div class="loadBox"><div class="loadTitle">🚔 PATROL SIM 3D</div>
+<div id="loading" class="hidden"><div class="loadBox"><div class="loadTitle">🌴 PALM PATROL</div>
 <div class="loadSteps"><span>1. Engine</span><span>2. Textures</span><span>3. Vehicle</span><span>4. City</span></div>
-<div class="loadBar"><div></div></div><p>Starting the engine…</p></div></div>
+<div class="loadBar"><div></div></div><p id="loadStatus">Building Palm City…</p>
+<div id="loadFallback" class="hidden"><p>Still loading — check your connection, then retry.</p>
+<button id="btnLoadRetry" type="button">↻ Retry</button>
+<button id="btnLoadMenu" type="button">← Back to menu</button></div></div></div>
 <div id="showcaseBadge" class="hidden">● SHOWCASE — Sheriff Explorer · tap / Enter to drive</div>
 <header id="hud" class="hidden">
-  <div class="pill brand">🚔 PATROL SIM 3D</div>
+  <div class="pill brand">🌴 PALM PATROL</div>
   <div class="pill" id="hudRank">Cadet · 0 XP</div>
   <div class="pill" id="hudMoney">$0</div>
   <div class="pill" id="hudCalls">Calls 0</div>
@@ -58,34 +61,48 @@
     <button data-k="up" aria-label="Accelerate">▲</button>
   </div>
 </div>
-<section id="menu"><div class="card">
-  <div class="badge">🚔</div><h1>PATROL SIM 3D</h1>
-  <p class="sub">Browser patrol at a showcase quality bar — 512px PBR textures, clearcoat paint, SSAO, soft shadows, headlight beams and a low orbit showcase (add ?showcase=1). Police station in the city, Sheriff's office out of the city. Earn XP + money to unlock vehicles; your starter Caprice is free.</p>
-  <div class="keys">
-    <span><b>W A S D</b> / arrows — drive</span>
-    <span><b>L</b> lights &amp; siren · <b>H</b> horn · <b>C</b> camera</span>
-    <span><b>E</b> handle call · <b>Space</b> handbrake</span>
-    <span><b>P</b> pause · <b>M</b> Motor Pool</span>
-    <span>📱 Phone: touch steer / gas / brake / lights</span>
+<section id="menu"><div class="card palmCard">
+  <div class="palmTop"><span class="palmBadge">🌴</span><div>
+  <h1>PALM <em>PATROL</em></h1><p class="palmTag">WALLY'S ORIGINAL VERSION · PALM CITY</p></div></div>
+  <p class="sub">Your shift, your team, your city. Answer dispatch calls, earn XP and money,
+  unlock vehicles in the Motor Pool and gear in the Locker Room.</p>
+  <button id="btnStart">▶ PLAY</button>
+  <nav class="palmNav" aria-label="Main menu">
+    <button id="btnTeams" type="button">⭐<b>TEAMS</b><small>Pick your unit</small></button>
+    <button id="btnServer" type="button">🖥<b>SERVERS</b><small>Join or create</small></button>
+    <button id="btnPool" type="button">🔧<b>MOTOR POOL</b><small>12 vehicles</small></button>
+    <button id="btnLocker" type="button">🔐<b>LOCKER</b><small>Gear + uniform</small></button>
+    <button id="btnClayMenu" type="button">⬜<b>CLAY</b><small>Model viewer</small></button>
+  </nav>
+  <div id="clayMenu" class="clayMenu hidden">
+    <a id="btnClay" href="?clay=1">⬜ Clay Pickup</a><a id="btnClayCorvette" href="?clay=corvette">⬜ Clay Corvette</a>
+    <a id="btnSilverado" href="?clay=silverado">⬜ Silverado 2500HD</a><a id="btnClayGun" href="?clay=gun">⬜ Clay Weapons (12)</a>
   </div>
-  <label class="shiftPick">Shift length
-    <select id="shiftLen"><option value="180">3 min</option>
-    <option value="300" selected>5 min</option><option value="600">10 min</option></select>
-  </label>
-  <div class="vehRow">🚔 Vehicle: <b id="vehName">Sheriff Caprice</b>
-    <button id="btnPool" type="button">🔧 Motor Pool</button>
-    <a id="btnClay" href="?clay=1">⬜ Clay Pickup</a>
-    <a id="btnClayCorvette" href="?clay=corvette">⬜ Clay Corvette</a>
-    <a id="btnSilverado" href="?clay=silverado">⬜ Silverado 2500HD</a>
-    <button id="btnServer" type="button">🖥 Servers</button>
-    <button id="btnTeams" type="button">⭐ Teams</button>
-    <a id="btnClayGun" href="?clay=gun">⬜ Clay Weapons (12)</a></div>
-  <label class="shiftPick">Graphics
-    <select id="qualitySel"><option value="ultra">Ultra (desktop)</option>
-    <option value="high">High</option><option value="balanced">Balanced (phone)</option></select>
-  </label>
-  <button id="btnStart">▶ Start shift</button>
-  <p class="fine">Original 3D game (Babylon.js WebGL) in the patrol-sim style. Procedural PBR — no copied assets. Not affiliated with Roblox.</p>
+  <div class="palmRow">
+    <span>🚔 <b id="vehName">Sheriff Caprice</b></span>
+    <label>Shift <select id="shiftLen"><option value="180">3 min</option>
+    <option value="300" selected>5 min</option><option value="600">10 min</option></select></label>
+    <label>Graphics <select id="qualitySel"><option value="ultra">Ultra (desktop)</option>
+    <option value="high">High</option><option value="balanced">Balanced (phone)</option></select></label>
+  </div>
+  <div class="keys">
+    <span><b>W A S D</b> drive · <b>Space</b> handbrake</span>
+    <span><b>L</b> lights &amp; siren · <b>E</b> handle call</span>
+    <span><b>C</b> camera · <b>M</b> Motor Pool · <b>P</b> pause</span>
+    <span>📱 Phone: touch controls in game</span>
+  </div>
+  <p class="fine">Palm Patrol is an original game by Wally. Procedural 3D, no copied assets or branding.</p>
+</div></section>
+<section id="locker" class="hidden" aria-label="Locker room"><div class="card poolCard">
+  <div class="poolHead"><h2>🔐 LOCKER ROOM</h2><button id="btnLockerClose" type="button">✕</button></div>
+  <p class="fine" id="lockerWallet"></p>
+  <div class="lockerUniform"><b>👮 Uniform</b>
+    <select id="uniformSel"><option>County Sheriff</option><option>Metro Police</option>
+    <option>State Troopers</option><option>Tactical</option><option>Federal</option></select>
+    <input id="uniformColor" type="color" value="#14532d" aria-label="Uniform color">
+    <span id="equippedName"></span></div>
+  <div id="gunGrid"></div>
+  <p class="fine">Free starter: Duty Handgun + Taser. Other gear unlocks with XP/rank + bank money earned on calls. Equipped gear is saved on this device.</p>
 </div></section>
 <section id="over" class="hidden"><div class="card">
   <div class="badge">🏁</div><h1>Shift over</h1>
@@ -171,7 +188,7 @@
   </div>
   <div class="asMeta"><span id="asCount">— SERVERS</span><button id="asRefresh" type="button">REFRESH</button><span class="asCols">PLAYERS&nbsp;&nbsp;CAN TALK&nbsp;&nbsp;LIVERIES</span></div>
   <div id="asList"></div>
-  <p class="asHonest" id="asNote">Local preview — live servers, players, voice and friends need a multiplayer backend. Counts show — until connected. JOIN starts a local shift.</p>
+  <p class="asHonest" id="asNote">Cloudflare backend: live server list, create/join by code, real presence counts. Offline = local fallback, counts —.</p>
  </div>
 </section>
 
@@ -267,7 +284,58 @@
   <p class="asHonest" id="tmNote">Earn XP on calls to unlock teams. Unlocked team starts a local shift — multiplayer teams need a backend. No fake player counts.</p>
  </div>
 </section>
-<script src="logic.js"></script>
-<script src="vehicles.js"></script>
-<script src="app.js"></script>
+<script>
+// Menu-first boot: menu paints immediately; the 8.7MB engine + city build only
+// after PLAY / a menu action (engine prefetches in background). Timeout fallback.
+(function(){
+  var loading=document.getElementById('loading'),status=document.getElementById('loadStatus'),
+      fallback=document.getElementById('loadFallback'),state='idle',pending=null,timer=null,gen=0;
+  window.__patrolBootState=function(){return state;};
+  function showLoading(msg){loading.classList.remove('hidden','done');status.textContent=msg;
+    fallback.classList.add('hidden');}
+  function hideLoading(){loading.classList.add('hidden');}
+  function fail(msg){state='failed';showLoading(msg);fallback.classList.remove('hidden');}
+  function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');
+    s.src=src;s.onload=res;s.onerror=function(){rej(new Error(src));};document.body.appendChild(s);});}
+  function start(action){
+    if(state==='ready'){if(action)document.getElementById(action).click();return;}
+    pending=action||pending;
+    if(state==='loading')return;
+    state='loading';var myGen=++gen;showLoading('Building Palm City…');
+    clearTimeout(timer);
+    timer=setTimeout(function(){if(state==='loading')
+      fail('Taking too long to build the city.');},20000); // timeout fallback
+    loadScript('vendor/babylon.js')
+      .then(function(){status.textContent='Building vehicles…';return loadScript('logic.js');})
+      .then(function(){return loadScript('vehicles.js');})
+      .then(function(){status.textContent='Building the city…';
+        return new Promise(function(r){requestAnimationFrame(function(){requestAnimationFrame(r);});});})
+      .then(function(){return loadScript('app.js');})
+      .then(function(){if(myGen!==gen)return;clearTimeout(timer);state='ready';hideLoading();
+        if(pending){var a=pending;pending=null;document.getElementById(a).click();}})
+      .catch(function(){if(myGen!==gen)return;clearTimeout(timer);fail('Could not load the game files.');});
+  }
+  window.__patrolLoad=start;
+  ['btnStart','btnTeams','btnServer','btnPool','btnLocker'].forEach(function(id){
+    var b=document.getElementById(id);if(b)b.addEventListener('click',function(){
+      if(state!=='ready')start(id);});});
+  var clayBtn=document.getElementById('btnClayMenu');
+  if(clayBtn)clayBtn.addEventListener('click',function(){
+    if(state!=='ready')document.getElementById('clayMenu').classList.toggle('hidden');});
+  var q=document.getElementById('qualitySel');
+  if(q){var touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+    q.value=localStorage.getItem('patrolQuality')||(touch?'balanced':'ultra');
+    q.addEventListener('change',function(){localStorage.setItem('patrolQuality',q.value);});}
+  document.getElementById('btnLoadRetry').onclick=function(){state='idle';start(pending);};
+  document.getElementById('btnLoadMenu').onclick=function(){pending=null;hideLoading();
+    document.getElementById('menu').classList.remove('hidden');};
+  // Prefetch engine in background so PLAY is fast; do not execute/build yet.
+  window.addEventListener('load',function(){setTimeout(function(){
+    var l=document.createElement('link');l.rel='prefetch';l.href='vendor/babylon.js';
+    document.head.appendChild(l);},800);});
+  // Deep links (?teams ?servers ?clay ?demo …) load the game right away.
+  if(/[?&](teams|servers|create|server|clay|locker|demo|showcase|pool)(=|&|$)/.test(location.search))
+    requestAnimationFrame(function(){start(null);});
+})();
+</script>
 </body></html>
