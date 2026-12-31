@@ -19,3 +19,6 @@ Ranks: Cadet 0 · Officer 300 · Senior Officer 800 · Corporal 1500 ·
 Sergeant 2500 · Lieutenant 4000 · Captain 6500 · Chief 10000 XP.
 
 Tests: `node ../tests/test.mjs` covers this folder.
+
+## Item files
+Each vehicle has its own file in `items/` (12 files). `index.js` exports all items + byId. catalog.json stays the combined catalog.
